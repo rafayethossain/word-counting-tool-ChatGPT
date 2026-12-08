@@ -3,69 +3,122 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Word Counting Tool - Accurate, Fast and Easy Word Counter</title>
-    <meta name="description" content="Easily count your words with our accurate, fast, and easy word counting tool. Perfect for writers, students, and professionals. Additional features include character counting, character counting without whitespace, top keywords counting, and frequency of each word">
+    <title>Word Counter – Instantly Analyze Your Text</title>
+    <meta name="description" content="Count words and characters instantly, see your top keywords, and save your text. A simple text toolkit for writers, students, and professionals.">
+    <meta name="theme-color" content="#F6F4EF">
     <meta property="og:title" content="Word Counting Tool - Accurate, Fast and Easy Word Counter" />
     <meta property="og:description" content="Easily count your words with our accurate, fast, and easy word counting tool. Perfect for writers, students, and professionals." />
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://yourdomain.com/" />
+    <meta property="og:url" content="https://rafayethossain.github.io/word-counting-tool-ChatGPT/" />
     <meta property="og:image" content="https://yourdomain.com/og-image.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Word Counting Tool - Accurate, Fast and Easy Word Counter" />
     <meta name="twitter:description" content="Easily count your words with our accurate, fast, and easy word counting tool. Perfect for writers, students, and professionals." />
     <meta name="twitter:image" content="https://yourdomain.com/og-image.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="style.min.css">
+    <link rel="stylesheet" type="text/css" href="style.css">
     <meta name="google-site-verification" content="zGjyKdPbb8oCsPDIJS86l_ebOfm1STMnoJj4_gSCozU" />
     <meta name="msvalidate.01" content="990BFF863097D835613ABD4E27BA1627" />
   </head>
   <body class="body">
-    <main class="word-count-tool">
-      <header>
-        <span class="logo" aria-label="Word Counter Logo">
-          <svg width="54" height="54" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <circle cx="27" cy="27" r="27" fill="#4f8cff"/>
-            <text x="50%" y="56%" text-anchor="middle" fill="#fff" font-size="22" font-family="Poppins, Arial, sans-serif" dy=".3em">WC</text>
-          </svg>
-        </span>
-        <h1>Word Counter – Instantly Analyze Your Text</h1>
-        <p>Paste or type your text below to get instant word and character counts, discover your top keywords, and download your work. Perfect for writers, students, and professionals who want fast, accurate results.</p>
-      </header>
-      <section class="input-area">
-        <label for="text-area" class="visually-hidden">Enter your text to count words and characters</label>
-        <textarea id="text-area" aria-label="Text area for word counting" placeholder="Paste or type your text here..."></textarea>
-        <div class="input-actions">
-          <button id="clear-btn" class="btn" aria-label="Clear text area">Clear</button>
-          <label for="file-upload" class="file-upload-label" tabindex="0">Choose File</label>
-          <input type="file" id="file-upload" accept=".txt" aria-label="Upload text file" />
-          <button id="download-btn" class="btn" aria-label="Download text as file">Download Text</button>
+    <canvas id="ambient-canvas" aria-hidden="true"></canvas>
+
+    <div class="page-shell">
+      <main class="word-count-tool">
+        <header class="app-header">
+          <div class="brand">
+            <span class="logo" aria-label="Word Counter logo">
+              <svg width="48" height="48" viewBox="0 0 54 54" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="27" cy="27" r="27" fill="#0E7490"/>
+                <text x="50%" y="56%" text-anchor="middle" fill="#fff" font-size="20" font-weight="600" font-family="Poppins, Arial, sans-serif" dy=".3em">WC</text>
+              </svg>
+            </span>
+            <div>
+              <h1>Word Counter</h1>
+              <p class="tagline">Instantly analyze your text</p>
+            </div>
+          </div>
+          <div class="header-actions">
+            <button id="sound-toggle" class="icon-btn icon-btn--sound is-on" type="button" aria-label="Key sounds on" aria-pressed="true" title="Key sounds on">
+              <svg class="icon-sound-on" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+              <svg class="icon-sound-off" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>
+            </button>
+            <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch to dark theme" aria-pressed="false" title="Switch to dark theme">
+              <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+              <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <p class="intro">Paste or type your text to get instant word and character counts, see your most frequent keywords, and save your work. Built for writers, students, and professionals.</p>
+
+        <div class="workspace">
+          <section class="input-area" aria-labelledby="editor-heading">
+            <div class="section-head">
+              <h2 id="editor-heading">Your text</h2>
+              <span class="hint">Paste, type or drop a .txt file</span>
+            </div>
+            <label for="text-area" class="visually-hidden">Enter your text to count words and characters</label>
+            <textarea id="text-area" aria-label="Text area for word counting" placeholder="Start writing or paste your text here..." spellcheck="true"></textarea>
+            <div class="input-actions">
+              <button id="clear-btn" class="btn btn--quiet" type="button" aria-label="Clear text area">Clear</button>
+              <button id="choose-btn" class="btn btn--secondary file-upload-label" type="button">Choose file</button>
+              <input type="file" id="file-upload" accept=".txt,text/plain" aria-label="Upload text file" />
+              <button id="download-btn" class="btn btn--primary" type="button" aria-label="Download text as file">Download text</button>
+            </div>
+            <p id="status-message" class="status-message" role="status" aria-live="polite" hidden></p>
+            <p id="empty-message" class="empty-message">Start typing or paste text above to see word and character counts.</p>
+          </section>
+
+          <section class="output-area" aria-labelledby="summary-heading">
+            <div class="section-head">
+              <h2 id="summary-heading">Live summary</h2>
+              <span class="hint">Updates as you type</span>
+            </div>
+            <div class="stat-grid">
+              <div class="stat">
+                <span class="stat-label">Word count <small>Total words</small></span>
+                <strong class="stat-value" id="word-count" title="Total number of words">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Character count <small>Including spaces</small></span>
+                <strong class="stat-value" id="character-count" title="Total number of characters including spaces">0</strong>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Characters <small>No spaces</small></span>
+                <strong class="stat-value" id="character-count-without-spaces" title="Total number of characters excluding spaces">0</strong>
+              </div>
+            </div>
+            <div id="top-keywords-block" class="keywords-block">
+              <div id="top-keywords-title">
+                <strong>Top keywords</strong>
+                <span class="hint">Most frequent non-common words</span>
+              </div>
+              <div id="top-keywords-list"></div>
+            </div>
+            <p id="sr-summary" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+          </section>
         </div>
-        <div style="font-size:0.98em;color:#888;margin-top:6px;">Upload a .txt file or download your text anytime.</div>
-      </section>
-      <section class="output-area">
-        <div class="word-count"><strong>Word Count:</strong> <span id="word-count">0</span></div>
-        <div class="character-count"><strong>Character Count:</strong> <span id="character-count">0</span></div>
-        <div class="character-count-without-spaces"><strong>Character Count (No Spaces):</strong> <span id="character-count-without-spaces">0</span></div>
-        <div id="top-keywords-block">
-          <div id="top-keywords-title"><strong>Top Keywords:</strong></div>
-          <div id="top-keywords-list"></div>
-        </div>
-      </section>
-      <footer class="footer">
-        <p style="font-size:0.98em;">Made with ❤️ by <a target="_blank" href="https://chat.openai.com/">ChatGPT: OpenAI</a> &nbsp;|&nbsp; <a target="_blank" href="https://rafayethossain.github.io/">Rafayet Hossain</a></p>
-      </footer>
-    </main>
-    <script src="script.min.js"></script>
+
+        <footer class="footer">
+          <p>Made with ❤️ by <a target="_blank" rel="noopener noreferrer" href="https://chat.openai.com/">ChatGPT: OpenAI</a> &nbsp;|&nbsp; <a target="_blank" rel="noopener noreferrer" href="https://rafayethossain.github.io/">Rafayet Hossain</a></p>
+        </footer>
+      </main>
+    </div>
+
+    <script src="script.js"></script>
+    <script type="module" src="ambient.js"></script>
   </body>
 </html>
 
 <!--
-Improvements made:
-- Added lang, charset, and viewport meta tags for accessibility and responsiveness.
-- Used semantic HTML5 elements: <main>, <header>, <section>, <footer>.
-- Added ARIA labels and a visually hidden label for accessibility.
-- Improved structure for better SEO and screen reader support.
-- Added Open Graph and Twitter meta tags for better SEO and social sharing.
-- Integrated file upload and download functionality for enhanced user experience.
-- Improved site copy for better UX: clearer headline, concise instructions, and friendlier, more helpful language throughout the index page.
+  Improvements made (2026-12-08):
+  - Source assets are now the single source of truth; the page loads style.css and script.js.
+  - Semantic shell, visible metric definitions, keyboard-operable file control,
+    inline status messages, live screen-reader summary and a light/dark theme toggle.
+  - Original element IDs, counting behavior, footer credits and verification meta preserved.
+  - Subtle three.js ambient layer is progressive enhancement only (see ambient.js).
+  Audit and scope: work-products/drafts/UI_UX_AUDIT_SCOPE_2026-12-08.md.
 -->
