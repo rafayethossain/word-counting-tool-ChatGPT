@@ -54,6 +54,12 @@
 
         <p class="intro">Paste or type your text to get instant word and character counts, see your most frequent keywords, and save your work. Built for writers, students, and professionals.</p>
 
+        <div class="tool-selector" role="group" aria-label="Choose tool">
+          <button id="tool-word-count" class="btn btn--secondary is-selected" type="button" aria-pressed="true" aria-controls="word-count-mode">Word count</button>
+          <button id="tool-compare-text" class="btn btn--secondary" type="button" aria-pressed="false" aria-controls="compare-mode">Compare text</button>
+        </div>
+
+        <div id="word-count-mode">
         <div class="workspace">
           <section class="input-area" aria-labelledby="editor-heading">
             <div class="section-head">
@@ -91,6 +97,11 @@
                 <strong class="stat-value" id="character-count-without-spaces" title="Total number of characters excluding spaces">0</strong>
               </div>
             </div>
+            <div class="detail-grid">
+              <div class="detail"><span>Sentences</span><strong id="sentence-count">0</strong></div>
+              <div class="detail"><span>Unique words</span><strong id="unique-word-count">0</strong></div>
+              <div class="detail"><span>Reading time</span><strong id="reading-time">&lt;1 min</strong><small>Estimate at 200 words per minute</small></div>
+            </div>
             <div id="top-keywords-block" class="keywords-block">
               <div id="top-keywords-title">
                 <strong>Top keywords</strong>
@@ -101,6 +112,39 @@
             <p id="sr-summary" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
           </section>
         </div>
+        </div>
+
+        <section id="compare-mode" class="compare-panel" aria-labelledby="compare-heading" hidden>
+          <div class="section-head">
+            <h2 id="compare-heading">Compare text</h2>
+            <span class="hint">Word-level diff between two versions</span>
+          </div>
+          <div class="compare-inputs">
+            <label for="compare-original" class="visually-hidden">Original text</label>
+            <textarea id="compare-original" placeholder="Paste the original text here..." spellcheck="true"></textarea>
+            <label for="compare-changed" class="visually-hidden">Changed text</label>
+            <textarea id="compare-changed" placeholder="Paste the changed version here..." spellcheck="true"></textarea>
+          </div>
+          <div class="compare-actions">
+            <button id="compare-clear-btn" class="btn btn--quiet" type="button">Clear comparison</button>
+            <span class="hint">Up to 400 words on each side</span>
+          </div>
+          <p id="compare-summary" class="compare-summary" role="status" aria-live="polite">Add text in both boxes to see what changed.</p>
+          <div class="diff-legend" aria-hidden="true">
+            <span class="legend-removed">Removed — struck through</span>
+            <span class="legend-added">Added — underlined</span>
+          </div>
+          <div class="diff-columns">
+            <div class="diff-column">
+              <h3>Original</h3>
+              <div id="diff-original" class="diff-view"></div>
+            </div>
+            <div class="diff-column">
+              <h3>Changed</h3>
+              <div id="diff-changed" class="diff-view"></div>
+            </div>
+          </div>
+        </section>
 
         <footer class="footer">
           <p>Made with ❤️ by <a target="_blank" rel="noopener noreferrer" href="https://chat.openai.com/">ChatGPT: OpenAI</a> &nbsp;|&nbsp; <a target="_blank" rel="noopener noreferrer" href="https://rafayethossain.github.io/">Rafayet Hossain</a></p>

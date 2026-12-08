@@ -17,6 +17,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const srSummary = document.querySelector("#sr-summary");
   const themeToggle = document.querySelector("#theme-toggle");
   const soundToggle = document.querySelector("#sound-toggle");
+  const wordCountMode = document.querySelector("#word-count-mode");
+  const compareMode = document.querySelector("#compare-mode");
+  const toolWordCount = document.querySelector("#tool-word-count");
+  const toolCompareText = document.querySelector("#tool-compare-text");
+  const compareOriginal = document.querySelector("#compare-original");
+  const compareChanged = document.querySelector("#compare-changed");
+  const compareClearBtn = document.querySelector("#compare-clear-btn");
+  const compareSummary = document.querySelector("#compare-summary");
+  const diffOriginal = document.querySelector("#diff-original");
+  const diffChanged = document.querySelector("#diff-changed");
+  const sentenceCountEl = document.querySelector("#sentence-count");
+  const uniqueWordCountEl = document.querySelector("#unique-word-count");
+  const readingTimeEl = document.querySelector("#reading-time");
 
   // Counting logic — unchanged from the baseline.
   const countWords = (text) => {
@@ -36,6 +49,12 @@ document.addEventListener("DOMContentLoaded", () => {
       .sort((a, b) => b[1] - a[1])
       .slice(0, topN);
   };
+
+  // Sentence splitting is a simple heuristic: a run of . ! ? followed by space or end.
+  const countSentences = (text) => text.trim().split(/[.!?]+(?:\s|$)/).filter(part => part.trim()).length;
+  const countUniqueWords = (text) => new Set(text.toLowerCase().match(/\b\w+\b/g) || []).size;
+  // Assumption: 200 words per minute. The UI states the rate next to the estimate.
+  const readingTimeLabel = (words) => words === 0 ? "<1 min" : `${Math.max(1, Math.ceil(words / 200))} min`;
 
   // Debounce helper — one shared timer, as before.
   let debounceTimer;
@@ -170,6 +189,83 @@ document.addEventListener("DOMContentLoaded", () => {
     topKeywordsList.append(fragment);
   };
 
+  // Word-level comparison. The longest common subsequence is computed in the
+  // browser; the 400-word cap keeps the O(n*m) table small and the UI responsive.
+  const MAX_COMPARE_WORDS = 400;
+  const makeDiff = (left, right) => {
+    const n = left.length;
+    const m = right.length;
+    const table = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = n - 1; i >= 0; i--) {
+      for (let j = m - 1; j >= 0; j--) {
+        table[i][j] = left[i] === right[j]
+          ? table[i + 1][j + 1] + 1
+          : Math.max(table[i + 1][j], table[i][j + 1]);
+      }
+    }
+    const ops = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (left[i] === right[j]) {
+        ops.push({ type: "equal", value: left[i] });
+        i++;
+        j++;
+      } else if (table[i + 1][j] >= table[i][j + 1]) {
+        ops.push({ type: "removed", value: left[i] });
+        i++;
+      } else {
+        ops.push({ type: "added", value: right[j] });
+        j++;
+      }
+    }
+    while (i < n) ops.push({ type: "removed", value: left[i++] });
+    while (j < m) ops.push({ type: "added", value: right[j++] });
+    return ops;
+  };
+
+  const renderDiffSide = (container, ops, shownTypes) => {
+    container.replaceChildren();
+    const fragment = document.createDocumentFragment();
+    ops.filter(op => shownTypes.includes(op.type)).forEach(op => {
+      const span = document.createElement("span");
+      span.className = op.type === "equal" ? "diff-equal" : `diff-${op.type}`;
+      span.textContent = `${op.value} `;
+      fragment.append(span);
+    });
+    container.append(fragment);
+  };
+
+  const updateComparison = () => {
+    if (compareMode.hidden) return;
+    const left = compareOriginal.value.trim().split(/\s+/).filter(Boolean);
+    const right = compareChanged.value.trim().split(/\s+/).filter(Boolean);
+    diffOriginal.replaceChildren();
+    diffChanged.replaceChildren();
+    if (!left.length && !right.length) {
+      compareSummary.textContent = "Add text in both boxes to see what changed.";
+      return;
+    }
+    if (left.length > MAX_COMPARE_WORDS || right.length > MAX_COMPARE_WORDS) {
+      compareSummary.textContent = `Comparison is limited to ${MAX_COMPARE_WORDS} words on each side. Shorten the text to see the diff.`;
+      return;
+    }
+    const ops = makeDiff(left, right);
+    renderDiffSide(diffOriginal, ops, ["equal", "removed"]);
+    renderDiffSide(diffChanged, ops, ["equal", "added"]);
+    const added = ops.filter(op => op.type === "added").length;
+    const removed = ops.filter(op => op.type === "removed").length;
+    const common = ops.filter(op => op.type === "equal").length;
+    const similarity = Math.round((common / Math.max(left.length, right.length)) * 100);
+    compareSummary.textContent = `${added} added, ${removed} removed, ${common} unchanged, ${similarity}% similar.`;
+  };
+
+  let compareTimer;
+  const scheduleCompare = () => {
+    clearTimeout(compareTimer);
+    compareTimer = setTimeout(updateComparison, 120);
+  };
+
   const updateCounts = () => {
     const text = textArea.value;
     const prevWord = wordCountEl.textContent;
@@ -184,6 +280,9 @@ document.addEventListener("DOMContentLoaded", () => {
     wordCountEl.textContent = newWord;
     charCountEl.textContent = newChar;
     charCountNoSpaceEl.textContent = newCharNoSpace;
+    sentenceCountEl.textContent = countSentences(text);
+    uniqueWordCountEl.textContent = countUniqueWords(text);
+    readingTimeEl.textContent = readingTimeLabel(newWord);
 
     renderKeywords(countTopKeywords(text));
     emptyMessage.hidden = Boolean(text.trim());
@@ -196,8 +295,9 @@ document.addEventListener("DOMContentLoaded", () => {
     srTimer = setTimeout(() => {
       const text = textArea.value;
       const top = countTopKeywords(text).map(([word, freq]) => `${word} (${freq})`).join(", ");
+      const words = countWords(text);
       srSummary.textContent = text.trim()
-        ? `${countWords(text)} words, ${countCharacters(text)} characters, ${countCharactersWithoutSpaces(text)} characters without spaces. Top keywords: ${top || "none"}.`
+        ? `${words} words, ${countCharacters(text)} characters, ${countCharactersWithoutSpaces(text)} characters without spaces. ${countSentences(text)} sentences, ${countUniqueWords(text)} unique words. Reading time about ${readingTimeLabel(words)} at 200 words per minute. Top keywords: ${top || "none"}.`
         : "Text cleared. All counts are zero.";
     }, 700);
   };
@@ -213,6 +313,7 @@ document.addEventListener("DOMContentLoaded", () => {
     textArea.value = "";
     clearTimeout(debounceTimer);
     updateCounts();
+    updateComparison();
     scheduleAnnouncement();
     textArea.focus();
   });
@@ -223,6 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
       reader.onload = (evt) => {
         textArea.value = evt.target.result;
         updateCounts();
+        updateComparison();
         scheduleAnnouncement();
         setStatus(`${file.name} loaded.`, "success");
       };
@@ -314,6 +416,39 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   setSound(storedSound !== "off");
   soundToggle.addEventListener("click", () => setSound(!soundEnabled));
+
+  const setTool = (tool) => {
+    const isWordCount = tool === "word-count";
+    wordCountMode.hidden = !isWordCount;
+    compareMode.hidden = isWordCount;
+    toolWordCount.setAttribute("aria-pressed", String(isWordCount));
+    toolWordCount.classList.toggle("is-selected", isWordCount);
+    toolCompareText.setAttribute("aria-pressed", String(!isWordCount));
+    toolCompareText.classList.toggle("is-selected", !isWordCount);
+  };
+
+  toolWordCount.addEventListener("click", () => setTool("word-count"));
+  toolCompareText.addEventListener("click", () => setTool("compare-text"));
+
+  compareOriginal.addEventListener("input", () => {
+    scheduleCompare();
+    document.dispatchEvent(new CustomEvent("wordcount:input"));
+  });
+
+  compareChanged.addEventListener("input", () => {
+    scheduleCompare();
+    document.dispatchEvent(new CustomEvent("wordcount:input"));
+  });
+
+  compareClearBtn.addEventListener("click", () => {
+    compareOriginal.value = "";
+    compareChanged.value = "";
+    clearTimeout(compareTimer);
+    updateComparison();
+    compareOriginal.focus();
+  });
+
+  setTool("word-count");
 
   updateCounts();
 });

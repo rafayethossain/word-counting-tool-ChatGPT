@@ -24,7 +24,12 @@ const ORIGINAL_IDS = [
   "top-keywords-block", "top-keywords-title", "top-keywords-list",
   "clear-btn", "file-upload", "download-btn"
 ];
-const NEW_IDS = ["ambient-canvas", "theme-toggle", "sound-toggle", "choose-btn", "empty-message", "status-message", "sr-summary"];
+const NEW_IDS = [
+  "ambient-canvas", "theme-toggle", "sound-toggle", "choose-btn", "empty-message", "status-message", "sr-summary",
+  "tool-word-count", "tool-compare-text", "word-count-mode", "compare-mode", "compare-heading", "compare-original",
+  "compare-changed", "compare-clear-btn", "compare-summary", "diff-original", "diff-changed",
+  "sentence-count", "unique-word-count", "reading-time"
+];
 [...ORIGINAL_IDS, ...NEW_IDS].forEach((id) => {
   const count = (html.match(new RegExp(`id="${id}"`, "g")) || []).length;
   check(`HTML id ${id} appears exactly once`, count === 1, `found ${count}`);
@@ -60,6 +65,11 @@ check("Theme tooltip matches its state", js.includes("themeToggle.title ="));
 check("Meta description claim matches visible behavior", !html.includes("frequency of each word") && html.includes("top keywords"));
 check("Owner footer credit preserved", html.includes("Made with ❤️ by"));
 check("Stat values align on one baseline", css.includes("justify-content: space-between") && css.includes("margin-top: auto"));
+check("Comparison is local and capped", js.includes("MAX_COMPARE_WORDS = 400") && js.includes("new Uint16Array") && !js.includes("fetch(") && !js.includes("XMLHttpRequest"));
+check("Diff render uses textContent, not innerHTML", js.includes("span.textContent = `${op.value} `") && !js.includes("diffOriginal.innerHTML") && !js.includes("diffChanged.innerHTML"));
+check("Tool selector switches modes", html.includes('aria-controls="word-count-mode"') && html.includes('aria-controls="compare-mode"') && js.includes("setTool(") && js.includes("wordCountMode.hidden = !isWordCount") && js.includes("compareMode.hidden = isWordCount"));
+check("Compare result is announced politely", html.includes('id="compare-summary"') && html.includes('role="status"') && js.includes("compareSummary.textContent ="));
+check("Detail metrics use documented heuristics", js.includes("countSentences") && js.includes("countUniqueWords") && js.includes("readingTimeLabel") && js.includes("/ 200") && html.includes("200 words per minute"));
 check("No blocking alert() calls remain", !js.includes("alert(") && !minJs.includes("alert("));
 check("File input still accepts .txt", html.includes('accept=".txt,text/plain"'));
 check("Live summary and inline status present", html.includes('aria-live="polite"') && html.includes('id="status-message"'));
@@ -69,7 +79,7 @@ check("Ambient layer does not block the app", (ambient.match(/canvas\.remove\(\)
 check("Page loads source assets", html.includes('href="style.css"') && html.includes('src="script.js"'));
 check("Minified assets regenerated and non-empty", minCss.length > 1000 && minJs.length > 1000);
 check("Minified assets carry core hooks", minCss.includes("--accent") && minJs.includes("word-count-text.txt"));
-check("Minified assets include sound and theme hooks", minJs.includes("sound-toggle") && minCss.includes("icon-sound-off"));
+check("Minified assets include sound and compare hooks", minJs.includes("sound-toggle") && minJs.includes("tool-word-count") && minCss.includes("icon-sound-off") && minCss.includes("diff-added"));
 ["script.js", "script.min.js", "ambient.js"].forEach((file) => {
   const run = spawnSync(process.execPath, ["--check", path.join(root, file)], { encoding: "utf8" });
   check(`JS syntax OK: ${file}`, run.status === 0, run.status === 0 ? "" : (run.stderr || "").trim().slice(0, 160));
